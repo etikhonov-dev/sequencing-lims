@@ -1,1 +1,15 @@
-<span class="status {{ delivery.state }}">{{ delivery.get_state_display }}</span>
+{% if delivery.receipt %}
+  <span class="status delivered">Accepted by receiver</span>
+{% elif delivery.state == 'delivered' %}
+  <span class="status">Historical local handoff</span>
+{% elif delivery.initiated_at %}
+  <span class="status retrying">Awaiting receiver receipt</span>
+{% elif delivery.state == 'retrying' %}
+  <span class="status retrying">Held · Retry scheduled</span>
+{% elif delivery.state == 'blocked' %}
+  <span class="status blocked">Held · No retry scheduled</span>
+{% elif delivery.state == 'verified' and not delivery.can_handoff %}
+  <span class="status">Pair check required</span>
+{% else %}
+  <span class="status {{ delivery.state }}">{{ delivery.get_state_display }}</span>
+{% endif %}

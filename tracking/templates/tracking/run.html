@@ -1,0 +1,22 @@
+{% extends 'tracking/base.html' %}
+{% block title %}Run {{ run.legacy_id }}{% endblock %}
+{% block content %}
+<a href="{% url 'dashboard' %}">← Sample register</a>
+<h1>Run {{ run.legacy_id }}</h1>
+<p class="subtitle">Completed {{ run.completed_on|date:'d F Y' }}</p>
+<div class="scroll"><table class="run-datasets">
+  <caption>Datasets in this run</caption>
+  <thead><tr><th scope="col">Dataset</th><th scope="col">Handoff status</th></tr></thead>
+  <tbody>
+  {% for delivery in deliveries %}
+    <tr>
+      <th scope="row">
+        <a href="{% url 'trace' delivery.sample.legacy_id %}#dataset-{{ delivery.pk }}">{{ delivery.dataset_id }}</a>
+        <span class="dataset-description">Sample {{ delivery.sample.legacy_id }} · {{ delivery.application|default:'Unknown application' }}</span>
+      </th>
+      <td class="status-cell">{% include 'tracking/handoff_summary.html' %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="2">No datasets registered for this run.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

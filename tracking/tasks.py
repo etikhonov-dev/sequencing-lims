@@ -5,7 +5,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from .models import Delivery
-from .storage import validate_manifest
+from .storage import MissingRead, validate_manifest
 
 
 @shared_task(bind=True, max_retries=2)
@@ -18,9 +18,9 @@ def check_manifest(self, delivery_id):
         return
     attempts = self.request.retries + 1
     try:
-        validate_manifest(delivery)
+        bucket = validate_manifest(delivery)
     except (ValueError, ClientError, BotoCoreError, RecursionError) as exc:
-        transient = isinstance(exc, (ConnectionError, HTTPClientError))
+        transient = isinstance(exc, (MissingRead, ConnectionError, HTTPClientError))
         reason = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
         if isinstance(exc, ClientError):
             reason = exc.response["Error"]["Code"]
@@ -36,4 +36,6 @@ def check_manifest(self, delivery_id):
             return
         active.update(state="blocked", note=reason[:240], attempts=attempts)
         return
-    active.update(state="verified", verified_at=timezone.now(), note="", attempts=attempts)
+    checked_at = timezone.now()
+    active.update(state="verified", verified_at=checked_at, pair_verified_at=checked_at,
+                  verified_bucket=bucket, note="", attempts=attempts)

@@ -1,4 +1,4 @@
-name: Sample tracking
+name: Sequencing dataset handoff
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -42,8 +42,10 @@ jobs:
           python manage.py makemigrations --check --dry-run
       - name: Replay a CSV and preserve sample IDs and row counts
         run: python manage.py test tracking.tests.test_import -v 2
-      - name: Recover a failed S3 manifest check through Celery
+      - name: Recover a missing paired-end read through Celery
         run: python manage.py test tracking.tests.test_delivery -v 2
+      - name: Exercise the staff handoff, receiver replay and historical migration
+        run: python manage.py test tracking.tests.test_catalog_migration tracking.tests.test_catalog_ui tracking.tests.test_handoff tracking.tests.test_receiver tracking.tests.test_walkthrough -v 2
       - name: Start the documented Compose demo
         run: |
           docker compose up --build -d

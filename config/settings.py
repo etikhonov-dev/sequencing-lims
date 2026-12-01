@@ -44,4 +44,5 @@ CELERY_TASK_DEFAULT_QUEUE = os.getenv("CELERY_QUEUE", "sequencing-lims")
 CELERY_TASK_IGNORE_RESULT = True
 MANIFEST_BUCKET = os.getenv("MANIFEST_BUCKET", "sequence-deliveries")
 S3_ENDPOINT_URL = os.environ["S3_ENDPOINT_URL"]
-MANIFEST_RETRY_DELAY = 5
+MANIFEST_RETRY_DELAY = int(os.getenv("MANIFEST_RETRY_DELAY", "5"))
+RECEIVER_URL = os.getenv("RECEIVER_URL", "http://127.0.0.1:8080/datasets")

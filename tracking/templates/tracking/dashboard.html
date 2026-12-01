@@ -2,11 +2,11 @@
 <h1>Sample register</h1>
 <div class="tools"><form method="get"><label for="q">Find a sample or run</label>
 <div class="inline"><input name="q" id="q" type="search" value="{{ query }}" placeholder="Sample or run ID"><button>Search</button>{% if query %}<a href="/">Clear</a>{% endif %}</div></form>
-<details><summary>Import legacy CSV</summary><form action="{% url 'upload' %}" method="post" enctype="multipart/form-data">
-{% csrf_token %}<label for="csv">Legacy export · up to 1 MiB</label><input id="csv" type="file" name="file" accept=".csv,text/csv" required><button>Import records</button></form></details></div>
+<details><summary>Import CSV</summary><form action="{% url 'upload' %}" method="post" enctype="multipart/form-data">
+{% csrf_token %}<label for="csv">Legacy register or dataset catalog · up to 1 MiB</label><input id="csv" type="file" name="file" accept=".csv,text/csv" required><button>Import records</button></form></details></div>
 <div class="scroll"><table><caption>Registered samples</caption><thead><tr><th>Sample ID</th><th>Registered</th><th>Sequencing run</th><th>Delivery</th></tr></thead><tbody>
 {% for sample in samples %}{% for delivery in sample.deliveries.all %}
-<tr><th scope="row"><a href="{% url 'trace' sample.legacy_id %}">{{ sample.legacy_id }}</a></th><td>{{ sample.registered_on|date:"d M Y" }}</td><td>{{ delivery.run.legacy_id }}</td><td>{% include 'tracking/status.html' %}</td></tr>
+<tr><th scope="row"><a href="{% url 'trace' sample.legacy_id %}">{{ sample.legacy_id }}</a></th><td>{{ sample.registered_on|date:"d M Y" }}</td><td><a href="{% url 'run' delivery.run.legacy_id %}">{{ delivery.run.legacy_id }}</a></td><td class="status-cell">{% include 'tracking/handoff_summary.html' %}</td></tr>
 {% empty %}<tr><th scope="row"><a href="{% url 'trace' sample.legacy_id %}">{{ sample.legacy_id }}</a></th><td>{{ sample.registered_on|date:"d M Y" }}</td><td>Unassigned</td><td>Awaiting run</td></tr>{% endfor %}
 {% empty %}<tr><td colspan="4">{% if query %}No matching samples or runs.{% else %}Import a legacy CSV to register the first samples.{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>{% endblock %}

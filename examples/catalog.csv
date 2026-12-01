@@ -1,0 +1,4 @@
+sample_id,registered_on,run_id,completed_on,sample_type,preservation,application,library_prep,read_layout,r1_key,r2_key
+S-0101,2026-10-12,R-020,2026-10-15,tissue,,bulk RNA-seq,poly(A) selection,paired-end,runs/R-020/S-0101/R1.fastq.gz,runs/R-020/S-0101/R2.fastq.gz
+S-0102,2026-10-13,R-020,2026-10-15,tissue,FFPE,bulk RNA-seq,rRNA depletion,paired-end,runs/R-020/S-0102/R1.fastq.gz,runs/R-020/S-0102/R2.fastq.gz
+S-0101,2026-10-12,R-021,2026-10-18,tissue,,bulk RNA-seq,poly(A) selection,paired-end,runs/R-021/S-0101/R1.fastq.gz,runs/R-021/S-0101/R2.fastq.gz

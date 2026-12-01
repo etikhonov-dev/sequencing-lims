@@ -7,10 +7,11 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from kombu.exceptions import OperationalError
 
+from .handoff import release_dataset
 from .importer import MAX_BYTES, import_csv
 from .models import Delivery, Sample
 from .tasks import check_manifest
@@ -42,7 +43,7 @@ def dashboard(request):
 @staff_required
 def trace(request, legacy_id):
     sample = get_object_or_404(Sample, legacy_id=legacy_id)
-    deliveries = sample.deliveries.select_related("run", "delivered_by").order_by("run__completed_on", "pk")
+    deliveries = sample.deliveries.select_related("run", "delivered_by", "initiated_by").order_by("run__completed_on", "pk")
     return render(request, "tracking/trace.html", {"sample": sample, "deliveries": deliveries})
 
 
@@ -72,15 +73,12 @@ def check(request, pk):
         except OperationalError:
             active.filter(check_id=ticket, state="queued").update(
                 state="blocked", note="Queue unavailable. Start the worker and broker, then check again.")
-    return redirect("trace", legacy_id=delivery.sample.legacy_id)
+    return redirect(reverse("trace", args=[delivery.sample.legacy_id], fragment=f"dataset-{pk}"))
 
 
 @staff_required
 @require_POST
 def release(request, pk):
-    delivery = get_object_or_404(Delivery.objects.select_related("sample"), pk=pk)
-    changed = Delivery.objects.filter(pk=pk, state="verified").update(
-        state="delivered", delivered_at=timezone.now(), delivered_by=request.user)
-    if not changed:
-        messages.info(request, "Handoff requires a verified, undelivered manifest.")
-    return redirect("trace", legacy_id=delivery.sample.legacy_id)
+    sample_id, detail = release_dataset(pk, request.user)
+    messages.info(request, detail)
+    return redirect(reverse("trace", args=[sample_id], fragment=f"dataset-{pk}"))

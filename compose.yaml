@@ -9,6 +9,8 @@ x-app: &app
     S3_ENDPOINT_URL: http://storage:5000
     AWS_ACCESS_KEY_ID: demo
     AWS_SECRET_ACCESS_KEY: demo
+    MANIFEST_RETRY_DELAY: "20"
+    RECEIVER_URL: http://receiver:8080/datasets
     DEMO_STAFF_PASSWORD: local-demo
 
 services:
@@ -45,6 +47,18 @@ services:
     depends_on:
       db: {condition: service_healthy}
       storage: {condition: service_healthy}
+  receiver:
+    build: .
+    command: python receiver.py
+    environment:
+      RECEIVER_DATABASE: /home/lims/receiver-data/registrations.sqlite3
+    volumes:
+      - receipts:/home/lims/receiver-data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
   web:
     <<: *app
     command: python manage.py runserver 0.0.0.0:8000 --noreload
@@ -57,6 +71,7 @@ services:
     depends_on:
       setup: {condition: service_completed_successfully}
       broker: {condition: service_healthy}
+      receiver: {condition: service_healthy}
   worker:
     <<: *app
     command: celery -A config worker --loglevel=INFO --concurrency=1
@@ -66,3 +81,4 @@ services:
 
 volumes:
   register:
+  receipts:

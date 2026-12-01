@@ -1,16 +1,53 @@
-{% extends 'tracking/base.html' %}{% block title %}{{ sample.legacy_id }}{% endblock %}{% block content %}
+{% extends 'tracking/base.html' %}
+{% block title %}Sample {{ sample.legacy_id }}{% endblock %}
+{% block content %}
 <a href="{% url 'dashboard' %}">← Sample register</a>
-<h1>{{ sample.legacy_id }}</h1><p class="subtitle">Registered {{ sample.registered_on|date:"d F Y" }}</p>
-{% for delivery in deliveries %}<section><div class="sectionhead"><h2>Run {{ delivery.run.legacy_id }}</h2>{% include 'tracking/status.html' %}</div>
-<dl><dt>Run completed</dt><dd>{{ delivery.run.completed_on|date:"d F Y" }}</dd>
-<dt>Manifest key</dt><dd><code>{{ delivery.manifest_key }}</code></dd>
-<dt>Check attempts</dt><dd>{{ delivery.attempts }}</dd>
-{% if delivery.note %}<dt>Last issue</dt><dd>{{ delivery.note }}</dd>{% endif %}
-{% if delivery.verified_at %}<dt>Manifest verified</dt><dd>{{ delivery.verified_at|date:"d M Y, H:i:s" }} UTC</dd>{% endif %}
-{% if delivery.delivered_at %}<dt>Handoff recorded</dt><dd>{{ delivery.delivered_at|date:"d M Y, H:i:s" }} UTC · {{ delivery.delivered_by.username }}</dd>{% endif %}</dl>
-{% if delivery.state == 'verified' %}<form method="post" action="{% url 'release' delivery.pk %}">{% csrf_token %}<button>Record handoff</button></form>
-{% elif delivery.state != 'delivered' %}
-{% if delivery.state == 'retrying' or delivery.state == 'queued' %}<p><a href="{% url 'trace' sample.legacy_id %}">Refresh check status</a></p>{% endif %}
-{% if delivery.state == 'blocked' %}<p>Check the manifest at the key above, then start a new check.</p>{% endif %}
-<form method="post" action="{% url 'check' delivery.pk %}">{% csrf_token %}<button>{% if delivery.state == 'pending' %}Check manifest{% else %}Restart check{% endif %}</button></form>{% endif %}
-</section>{% empty %}<section><h2>Awaiting run</h2><p>Import a completed run with this sample ID to continue its trace.</p></section>{% endfor %}{% endblock %}
+<h1>Sample {{ sample.legacy_id }}</h1>
+<dl>
+  <dt>Registered</dt><dd>{{ sample.registered_on|date:'d F Y' }}</dd>
+  <dt>Sample type</dt><dd>{{ sample.sample_type|default:'Unknown' }}</dd>
+  <dt>Preservation</dt><dd>{{ sample.preservation|default:'Unknown' }}</dd>
+</dl>
+{% for delivery in deliveries %}
+<section id="dataset-{{ delivery.pk }}" aria-labelledby="heading-{{ delivery.pk }}">
+  <div class="sectionhead">
+    <h2 id="heading-{{ delivery.pk }}">{{ delivery.dataset_id }}</h2>
+    {% include 'tracking/status.html' %}
+  </div>
+  <dl>
+    <dt>Run</dt><dd><a href="{% url 'run' delivery.run.legacy_id %}">{{ delivery.run.legacy_id }}</a> · completed {{ delivery.run.completed_on|date:'d F Y' }}</dd>
+    <dt>Application</dt><dd>{{ delivery.application|default:'Unknown' }}</dd>
+    <dt>Library preparation</dt><dd>{{ delivery.library_prep|default:'Unknown' }}</dd>
+    <dt>Read layout</dt><dd>{{ delivery.read_layout|default:'Unknown' }}</dd>
+    <dt>Manifest key</dt><dd><code>{{ delivery.manifest_key }}</code></dd>
+    {% if delivery.verified_bucket %}<dt>Verified S3 bucket</dt><dd><code>{{ delivery.verified_bucket }}</code></dd>{% endif %}
+    {% if delivery.read_layout == 'paired-end' or delivery.r1_key or delivery.r2_key %}
+      <dt>R1 object key</dt><dd><code>{{ delivery.r1_key|default:'Unknown' }}</code></dd>
+      <dt>R2 object key</dt><dd><code>{{ delivery.r2_key|default:'Unknown' }}</code></dd>
+    {% else %}
+      <dt>Read roles</dt><dd>Unknown</dd>
+    {% endif %}
+    <dt>Check attempts</dt><dd>{{ delivery.attempts }}</dd>
+    {% if delivery.note %}<dt>Last issue</dt><dd>{{ delivery.note }}</dd>{% endif %}
+    {% if delivery.verified_at %}<dt>Manifest verified</dt><dd>{{ delivery.verified_at|date:'d M Y, H:i:s' }} UTC</dd>{% endif %}
+    <dt>Pair verified</dt><dd>{% if delivery.pair_verified_at %}{{ delivery.pair_verified_at|date:'d M Y, H:i:s' }} UTC{% else %}No pair verification recorded{% endif %}</dd>
+    {% if delivery.initiated_at %}<dt>Handoff initiated</dt><dd>{{ delivery.initiated_at|date:'d M Y, H:i:s' }} UTC · {{ delivery.initiated_by.username|default:'Unknown operator' }}</dd>{% endif %}
+    {% if delivery.delivered_at %}<dt>{% if delivery.receipt %}Receipt recorded{% else %}Local handoff recorded{% endif %}</dt><dd>{{ delivery.delivered_at|date:'d M Y, H:i:s' }} UTC · {{ delivery.delivered_by.username|default:'Unknown operator' }}</dd>{% endif %}
+    <dt>Receiver receipt</dt><dd>{% if delivery.receipt %}<code>{{ delivery.receipt }}</code>{% else %}No receiver receipt recorded{% endif %}</dd>
+  </dl>
+  {% if delivery.can_handoff %}
+    <form method="post" action="{% url 'release' delivery.pk %}">{% csrf_token %}
+      <button>{% if delivery.initiated_at %}Retry handoff{% else %}Hand over dataset{% endif %}</button>
+    </form>
+  {% elif delivery.state == 'retrying' or delivery.state == 'queued' %}
+    <form method="get" action="{% url 'trace' sample.legacy_id %}#dataset-{{ delivery.pk }}">
+      <button>Refresh check status</button>
+    </form>
+  {% elif delivery.state != 'delivered' and not delivery.receipt %}
+    <form method="post" action="{% url 'check' delivery.pk %}">{% csrf_token %}
+      <button>{% if delivery.state == 'blocked' %}Restart check{% else %}Check dataset{% endif %}</button>
+    </form>
+  {% endif %}
+</section>
+{% empty %}<section><h2>Awaiting run</h2><p>Import a completed run with this sample ID to continue its trace.</p></section>{% endfor %}
+{% endblock %}

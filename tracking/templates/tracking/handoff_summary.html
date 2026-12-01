@@ -1,0 +1,3 @@
+{% include 'tracking/status.html' %}
+{% if delivery.note %}<p class="evidence">{{ delivery.note }}</p>{% endif %}
+{% if delivery.receipt %}<p class="evidence">Receipt <code>{{ delivery.receipt }}</code></p>{% endif %}

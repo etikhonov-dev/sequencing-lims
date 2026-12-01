@@ -52,3 +52,43 @@ class ImportTests(TestCase):
         self.client.force_login(get_user_model().objects.create_user("visitor"))
         self.assertEqual(self.client.get("/").status_code, 403)
         self.assertEqual(self.client.post("/imports/").status_code, 403)
+
+    def test_enrichment_preserves_legacy_links_and_receipt_on_both_replays(self):
+        legacy = FIXTURE.read_bytes()
+        catalog = FIXTURE.with_name("catalog.csv").read_bytes()
+        self.upload(legacy)
+        before_links = list(Delivery.objects.order_by("pk").values_list("pk", "sample_id", "run_id"))
+        self.assertContains(self.upload(catalog), "Added 0 samples, 0 runs and 0 delivery records.")
+        self.assertEqual(list(Delivery.objects.order_by("pk").values_list("pk", "sample_id", "run_id")),
+                         before_links)
+        first = Delivery.objects.get(run__legacy_id="R-020", sample__legacy_id="S-0101")
+        self.assertEqual(first.dataset_id, "DS:R-020:S-0101")
+        self.assertEqual(first.read_layout, "paired-end")
+        self.assertEqual(first.application, "bulk RNA-seq")
+        self.assertEqual(first.sample.preservation, "")
+        self.assertNotEqual(first.r1_key, first.r2_key)
+        self.assertEqual(len({d.dataset_id for d in Delivery.objects.all()}), 3)
+        operator = get_user_model().objects.get(username="operator")
+        Delivery.objects.filter(pk=first.pk).update(state="delivered", receipt="demo-receipt",
+                                                    delivered_at="2026-10-18T12:00:00Z", delivered_by=operator)
+        def snapshot():
+            return [list(model.objects.order_by("pk").values()) for model in (Sample, Run, Delivery)]
+
+        before = snapshot()
+        self.assertContains(self.upload(legacy), "Added 0 samples")
+        self.assertContains(self.upload(catalog), "Added 0 samples")
+        self.assertEqual(snapshot(), before)
+
+    def test_conflicting_catalog_metadata_rolls_back_new_sample(self):
+        catalog = FIXTURE.with_name("catalog.csv").read_bytes()
+        self.assertContains(self.upload(catalog), "Added 2 samples")
+        header, first = catalog.splitlines()[:2]
+        conflict = first.replace(b",tissue,,", b",tissue,FF,")
+        response = self.upload(b"\n".join([header, first.replace(b"S-0101", b"S-NEW"), conflict]))
+        self.assertContains(response, "Row 3")
+        self.assertFalse(Sample.objects.filter(legacy_id="S-NEW").exists())
+
+    def test_conflicting_file_reference_rejects_enriched_row(self):
+        catalog = FIXTURE.with_name("catalog.csv").read_bytes()
+        self.assertContains(self.upload(catalog.replace(b"/R2.fastq.gz", b"/R1.fastq.gz")), "Row 2")
+        self.assertFalse(Delivery.objects.exists())

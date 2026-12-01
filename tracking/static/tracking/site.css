@@ -30,6 +30,14 @@ thead { background:#e5ece8; font-size:14px }
 .status { display:inline-block; padding:3px 10px; border-radius:5px; background:#eef1f1; font-size:14px; font-weight:600 }
 .blocked,.retrying { background:#fff0d4; color:#7a400c }
 .verified,.delivered { background:#ddf0e5; color:#17543c }
+.status-cell { min-width:12rem; white-space:normal; overflow-wrap:anywhere }
+.evidence { margin:5px 0 0; font-size:14px }
+.run-datasets { table-layout:fixed }
+.run-datasets th,.run-datasets td { overflow-wrap:anywhere; white-space:normal; vertical-align:top }
+.dataset-description { display:block; font-size:14px; font-weight:400; margin-top:4px; color:#435c60 }
+.sectionhead h2 { overflow-wrap:anywhere; min-width:0 }
+.sectionhead .status { flex-shrink:0 }
+section:target { border-color:var(--teal) }
 section { border:1px solid var(--line); border-radius:8px; padding:clamp(16px,3vw,28px); background:white; margin:20px 0 }
 dl { display:grid; grid-template-columns:minmax(115px,165px) 1fr; gap:9px 16px }
 dt,.subtitle { color:#435c60 } dd { margin:0; overflow-wrap:anywhere }
