@@ -6,12 +6,14 @@ A sequencing facility operator opens a completed run to decide which datasets ca
 
 ## Five-minute staff walkthrough
 
-Start the demo and sign in as **operator** with password **local-demo**. The web port binds to loopback. All sample records and file contents are synthetic. [Open the register](http://localhost:8000)
+Start the demo with Docker Compose. All sample records and file contents are synthetic.
 
 ```sh
 docker compose up --build -d
 docker compose up --wait --wait-timeout 90 --no-deps web
 ```
+
+Open [the local demo](http://localhost:8000) and choose **Enter local demo**. This signs you in as the sample register’s staff operator. For manual sign-in, use **operator** with password **local-demo**.
 
 1. Open **R-020** from the register. Follow each dataset link and choose **Check dataset**. Refresh the run page. **S-0101** is ready even though its preservation is unknown. **S-0102** shows a scheduled retry and the exact missing R2 key.
 2. Open **S-0101** and choose **Hand over dataset**. The trace shows the receiver receipt, the initiating operator and the acknowledgment time. **R-021** is a separate dataset for the same sample.

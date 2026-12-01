@@ -1,3 +1,25 @@
-{% extends 'tracking/base.html' %}{% block title %}Staff sign-in{% endblock %}{% block content %}
-<h1>Staff sign-in</h1><form class="login" method="post">{% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}"><button>Sign in</button></form>
+{% extends 'tracking/base.html' %}
+{% block title %}Staff sign-in{% endblock %}
+{% block content %}
+<h1>Staff sign-in</h1>
+{% if show_demo_login %}
+<section aria-labelledby="demo-heading">
+  <h2 id="demo-heading">Explore the sample register</h2>
+  <p>Sign in as the demo operator, then open run <strong>R-020</strong> to review two synthetic sequencing datasets.</p>
+  <form id="demo-login" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="username" value="operator">
+    <input type="hidden" name="password" value="local-demo">
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Enter local demo</button>
+  </form>
+  <p>For manual sign-in, use <strong>operator</strong> with password <strong>local-demo</strong>.</p>
+</section>
+{% endif %}
+<form class="login" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit">Sign in</button>
+</form>
 {% endblock %}

@@ -33,6 +33,8 @@ DATABASES = {"default": {
     "HOST": os.getenv("PGHOST", "127.0.0.1"), "PORT": os.getenv("PGPORT", "5432"),
 }}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# Only the publicly documented, seeded Compose account gets a sign-in shortcut.
+SHOW_DEMO_LOGIN = os.getenv("DEMO_STAFF_PASSWORD") == "local-demo"
 LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = LOGIN_URL

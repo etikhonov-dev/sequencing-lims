@@ -50,7 +50,7 @@ jobs:
         run: |
           docker compose up --build -d
           docker compose up --wait --wait-timeout 90 --no-deps web
-          curl -fsSL http://127.0.0.1:8000/ | grep 'Staff sign-in'
+          python scripts/check_demo_login.py
           docker compose exec -T web python manage.py seed_demo | grep 'Added 0 samples, 0 runs and 0 delivery records.'
       - name: Show demo logs on failure
         if: failure()
