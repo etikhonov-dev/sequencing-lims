@@ -3,7 +3,7 @@ import time
 from uuid import uuid4
 
 from celery.contrib.testing.worker import start_worker
-from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.contrib.auth import get_user_model
 from django.test import TransactionTestCase, override_settings
 
@@ -63,6 +63,12 @@ class DeliveryTests(TransactionTestCase):
         self.delivery.refresh_from_db()
         self.assertEqual(self.delivery.delivered_at, first)
         self.assertEqual(self.delivery.delivered_by.username, "operator")
+        csv = b"sample_id,registered_on,run_id,completed_on\nS-TEST,2026-10-01,R-TEST,2026-10-02\n"
+        self.client.post("/imports/", {"file": SimpleUploadedFile("legacy.csv", csv)})
+        self.delivery.refresh_from_db()
+        self.assertEqual(self.delivery.state, "delivered")
+        self.assertEqual(self.delivery.delivered_at, first)
+        self.assertEqual(self.delivery.delivered_by.username, "operator")
 
     def test_wrong_sample_blocks_handoff(self):
         self.put_manifest("S-OTHER")
@@ -77,3 +83,24 @@ class DeliveryTests(TransactionTestCase):
         self.await_state("blocked")
         self.assertEqual(self.delivery.attempts, 3)
         self.assertIsNone(self.delivery.verified_at)
+
+
+class RetryPublicationTests(TransactionTestCase):
+    def test_broker_rejecting_retry_marks_check_blocked(self):
+        from unittest.mock import patch
+
+        from botocore.exceptions import EndpointConnectionError
+        from celery.exceptions import Reject
+        from tracking.tasks import check_manifest
+
+        sample = Sample.objects.create(legacy_id="S-1", registered_on="2026-10-01")
+        run = Run.objects.create(legacy_id="R-1", completed_on="2026-10-02")
+        ticket = uuid4()
+        delivery = Delivery.objects.create(sample=sample, run=run, check_id=ticket, state="queued")
+        with patch("tracking.tasks.validate_manifest", side_effect=EndpointConnectionError(endpoint_url="demo")), \
+             patch.object(check_manifest, "retry", side_effect=Reject("broker unavailable", requeue=False)):
+            check_manifest.apply(args=[delivery.pk], task_id=str(ticket))
+        delivery.refresh_from_db()
+        self.assertEqual(delivery.state, "blocked")
+        self.assertIn("queue", delivery.note.lower())
+        self.assertEqual(delivery.attempts, 1)

@@ -1,5 +1,6 @@
 from botocore.exceptions import BotoCoreError, ClientError, ConnectionError, HTTPClientError
 from celery import shared_task
+from celery.exceptions import Reject
 from django.conf import settings
 from django.utils import timezone
 
@@ -27,7 +28,11 @@ def check_manifest(self, delivery_id):
             transient = reason in {"NoSuchKey", "SlowDown", "RequestTimeout"} or status >= 500 or status == 429
         if transient and self.request.retries < self.max_retries:
             if active.update(state="retrying", note=reason, attempts=attempts):
-                raise self.retry(exc=exc, countdown=settings.MANIFEST_RETRY_DELAY * attempts)
+                try:
+                    raise self.retry(exc=exc, countdown=settings.MANIFEST_RETRY_DELAY * attempts)
+                except Reject:
+                    active.update(state="blocked", note="Retry queue unavailable. Restart the check.")
+                    raise
             return
         active.update(state="blocked", note=reason[:240], attempts=attempts)
         return

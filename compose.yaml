@@ -49,6 +49,11 @@ services:
     <<: *app
     command: python manage.py runserver 0.0.0.0:8000 --noreload
     ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login/')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
     depends_on:
       setup: {condition: service_completed_successfully}
       broker: {condition: service_healthy}
