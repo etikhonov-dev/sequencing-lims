@@ -1,0 +1,3 @@
+{% extends 'tracking/base.html' %}{% block title %}Staff sign-in{% endblock %}{% block content %}
+<h1>Staff sign-in</h1><form class="login" method="post">{% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}"><button>Sign in</button></form>
+{% endblock %}

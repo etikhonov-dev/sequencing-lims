@@ -1,0 +1,9 @@
+[box_meta]
+id = "cc63a23a-eb6f-4353-8d3d-499ee3f58c6a"
+name = "sequencing-lims"
+schema_version = 5
+created_at = "2026-12-01T18:00:10.469602Z"
+
+[[repos]]
+alias = "sequencing-lims"
+path = "."
